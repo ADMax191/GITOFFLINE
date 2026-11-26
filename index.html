@@ -1,0 +1,1123 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مكتبتي الرقمية | حفظ وإدارة الملفات</title>
+    <!-- استدعاء خط Cairo للغة العربية وخط Inter للأرقام والإنجليزية -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- مكتبة Tailwind CSS للتصميم العصري -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- مكتبة Lucide للأيقونات الاحترافية -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Cairo', 'Inter', 'sans-serif'],
+                        mono: ['Inter', 'monospace'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                            900: '#312e81',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* تخصيص شريط التمرير والتأثيرات البصرية */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        .drop-zone-active {
+            border-color: #4f46e5 !important;
+            background-color: #eef2ff !important;
+            transform: scale(1.01);
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.3s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col selection:bg-brand-500 selection:text-white">
+
+    <!-- الشريط العلوي (Header) -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="bg-brand-600 text-white p-2 rounded-xl shadow-md shadow-brand-500/20">
+                    <i data-lucide="git-branch" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold text-slate-900 leading-tight">مكتبتي الرقمية (GitHub Style)</h1>
+                    <p class="text-xs text-slate-500 hidden sm:block">إدارة المستودعات والملفات الدائمة</p>
+                </div>
+            </div>
+
+            <!-- مؤشر حالة الحفظ والأزرار السريعة -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <div id="storage-status" class="hidden md:flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span id="storage-status-text">محفوظ دائماً</span>
+                </div>
+
+                <!-- زر إضافة مكتبة جديدة -->
+                <button onclick="openNewLibraryModal()" class="flex items-center gap-1.5 text-xs sm:text-sm font-bold bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 rounded-xl shadow-sm transition-all active:scale-95">
+                    <i data-lucide="folder-plus" class="w-4 h-4"></i>
+                    <span>إضافة مكتبة</span>
+                </button>
+
+                <!-- زر تصدير واستيراد -->
+                <button onclick="openBackupModal()" class="flex items-center gap-1.5 text-xs sm:text-sm font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-2 rounded-xl transition-colors" title="نقل أو نسخ احتياطي">
+                    <i data-lucide="database-backup" class="w-4 h-4 text-brand-600"></i>
+                    <span class="hidden lg:inline">نسخ احتياطي</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- المحتوى الرئيسي -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+
+        <!-- شريط اختيار المكتبات (Repositories / Libraries Bar) -->
+        <section class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="book-marked" class="w-5 h-5 text-brand-600"></i>
+                    <h2 class="text-base font-bold text-slate-900">المكتبات المسجلة (<span id="stat-total-libs" class="font-mono">0</span>)</h2>
+                </div>
+                <button onclick="openNewLibraryModal()" class="inline-flex items-center justify-center gap-1.5 text-xs font-bold text-brand-600 bg-brand-50 hover:bg-brand-100 border border-brand-200 px-3 py-1.5 rounded-xl transition-colors">
+                    <i data-lucide="plus" class="w-4 h-4"></i>
+                    <span>+ إضافة مكتبة جديدة</span>
+                </button>
+            </div>
+
+            <!-- قائمة المكتبات -->
+            <div id="library-tabs" class="flex items-center gap-2 overflow-x-auto pb-1">
+                <!-- يتم ملء المكتبات ديناميكياً -->
+            </div>
+        </section>
+
+        <!-- حاوية المستودع (GitHub Repository File Explorer Style) -->
+        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <!-- شريط أدوات المستودع العلوي مثل GitHub -->
+            <div class="p-4 bg-slate-50 border-b border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div class="flex items-center gap-2.5">
+                    <div class="p-2 bg-white border border-slate-200 rounded-lg text-slate-700">
+                        <i data-lucide="folder-open" class="w-5 h-5 text-brand-600"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span id="current-repo-name" class="text-base sm:text-lg font-bold text-slate-900">جميع المكتبات</span>
+                            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-200/70 text-slate-600 border border-slate-300/60">Public / Local</span>
+                        </div>
+                        <p class="text-xs text-slate-500">
+                            إجمالي الملفات: <span id="stat-total-files" class="font-mono font-bold">0</span> • 
+                            المساحة: <span id="stat-total-size" class="font-mono font-bold" dir="ltr">0 KB</span>
+                        </p>
+                    </div>
+                </div>
+
+                <!-- أزرار التحكم (البحث + Upload files) -->
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <div class="relative flex-1 sm:w-64">
+                        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2"></i>
+                        <input type="text" id="search-input" placeholder="Go to file / بحث..." class="w-full pr-9 pl-3 py-2 bg-white border border-slate-300 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition-all">
+                    </div>
+
+                    <!-- زر Upload files الرئيسي -->
+                    <button onclick="openUploadModal()" class="flex items-center gap-2 px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white text-xs sm:text-sm font-bold rounded-xl shadow-sm transition-all active:scale-95" dir="ltr">
+                        <i data-lucide="upload" class="w-4 h-4"></i>
+                        <span>Upload files</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- جدول عرض الملفات بأسلوب GitHub -->
+            <div class="overflow-x-auto">
+                <table class="w-full text-right border-collapse">
+                    <thead>
+                        <tr class="bg-slate-50/70 border-b border-slate-200 text-xs font-bold text-slate-500">
+                            <th class="py-3 px-4">اسم الملف (File Name)</th>
+                            <th class="py-3 px-4 hidden sm:table-cell">المكتبة (Library)</th>
+                            <th class="py-3 px-4 hidden md:table-cell">الحجم</th>
+                            <th class="py-3 px-4 hidden lg:table-cell">تاريخ الرفع</th>
+                            <th class="py-3 px-4 text-left">الإجراءات (Download / Preview)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="files-table-body" class="divide-y divide-slate-100 text-sm">
+                        <!-- يتم توليد صفوف الملفات هنا -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- حالة عدم وجود ملفات -->
+            <div id="empty-state" class="hidden p-12 text-center">
+                <div class="w-16 h-16 bg-slate-100 text-slate-400 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                    <i data-lucide="folder-git-2" class="w-8 h-8"></i>
+                </div>
+                <h3 class="text-base font-bold text-slate-800">لا توجد ملفات في هذه المكتبة بعد</h3>
+                <p class="text-sm text-slate-500 mt-1 max-w-md mx-auto">اضغط على زر <strong dir="ltr" class="text-brand-600">Upload files</strong> بالأعلى لرفع ملف أو مجموعة ملفات من أي نوع وحفظها بشكل دائم.</p>
+                <button onclick="openUploadModal()" class="mt-4 inline-flex items-center gap-2 px-5 py-2.5 bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold rounded-xl shadow-sm transition-all" dir="ltr">
+                    <i data-lucide="upload" class="w-4 h-4"></i>
+                    <span>Upload files</span>
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ========================================== -->
+    <!-- نافذة إضافة مكتبة جديدة (Add Library Modal) -->
+    <!-- ========================================== -->
+    <div id="new-library-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl overflow-hidden animate-fade-in">
+            <div class="p-5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+                <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                    <i data-lucide="folder-plus" class="w-5 h-5 text-emerald-600"></i>
+                    إضافة مكتبة جديدة
+                </h3>
+                <button onclick="closeNewLibraryModal()" class="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form id="new-library-form" class="p-5 space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">اسم المكتبة (Repository / Library Name) *</label>
+                    <input type="text" id="new-library-name-input" required placeholder="مثال: my-web-project أو مكتبات_JS" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition-all">
+                </div>
+                <div class="flex items-center justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeNewLibraryModal()" class="px-4 py-2 text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-xl">إلغاء</button>
+                    <button type="submit" class="flex items-center gap-1.5 px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold rounded-xl shadow-sm transition-all">
+                        <i data-lucide="check" class="w-4 h-4"></i>
+                        <span>إنشاء وحفظ المكتبة</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- نافذة رفع الملفات (Upload Files Modal - GitHub Style) -->
+    <!-- ========================================== -->
+    <div id="upload-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl overflow-hidden animate-fade-in flex flex-col max-h-[90vh]">
+            <div class="p-5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+                <h3 class="text-base font-bold text-slate-900 flex items-center gap-2" dir="ltr">
+                    <i data-lucide="upload-cloud" class="w-5 h-5 text-brand-600"></i>
+                    <span>Upload files</span>
+                </h3>
+                <button onclick="closeUploadModal()" class="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form id="upload-form" class="p-5 space-y-4 overflow-y-auto">
+                <!-- اختيار المكتبة المستهدفة -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">اختر المكتبة لحفظ الملفات بداخلها *</label>
+                    <select id="upload-target-library" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white">
+                        <!-- يتم تعبئتها بالمكتبات المسجلة -->
+                    </select>
+                </div>
+
+                <!-- منطقة السحب والإفلات لملف أو أكثر -->
+                <div>
+                    <label id="drop-zone" for="file-input" class="flex flex-col items-center justify-center w-full h-44 border-2 border-dashed border-slate-300 rounded-2xl cursor-pointer bg-slate-50/70 hover:bg-brand-50/30 hover:border-brand-400 transition-all duration-200 p-4 text-center">
+                        <div class="p-3 bg-white rounded-full shadow-sm border border-slate-200 mb-2 text-brand-600">
+                            <i data-lucide="files" class="w-7 h-7"></i>
+                        </div>
+                        <p class="text-sm font-bold text-slate-700">اسحب الملفات وأفلتها هنا، أو اضغط لاختيار ملفات</p>
+                        <p class="text-xs text-slate-500 mt-1">يمكنك اختيار <strong>ملف واحد أو عدة ملفات معاً</strong> من أي صيغة (HTML, JS, ZIP, PDF, صور...)</p>
+                        <input id="file-input" type="file" multiple class="hidden" />
+                    </label>
+                </div>
+
+                <!-- قائمة الملفات المختارة قبل الحفظ -->
+                <div id="selected-files-container" class="hidden space-y-2">
+                    <div class="flex items-center justify-between text-xs font-bold text-slate-600">
+                        <span>الملفات الجاهزة للرفع (<span id="selected-count">0</span>):</span>
+                        <button type="button" onclick="clearSelectedFiles()" class="text-rose-600 hover:underline">مسح الكل</button>
+                    </div>
+                    <div id="selected-files-list" class="max-h-36 overflow-y-auto border border-slate-200 rounded-xl divide-y divide-slate-100 bg-slate-50">
+                        <!-- عناصر الملفات المختارة -->
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-end gap-3 pt-2 border-t border-slate-100">
+                    <button type="button" onclick="closeUploadModal()" class="px-4 py-2.5 text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-xl">إلغاء</button>
+                    <button type="submit" id="submit-upload-btn" class="flex items-center gap-2 px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold rounded-xl shadow-md transition-all active:scale-95 disabled:opacity-50">
+                        <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                        <span>Commit & Save Files</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- نافذة معاينة الملف (Modal) -->
+    <div id="preview-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-4xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden animate-fade-in">
+            <div class="p-4 sm:p-5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+                <div class="flex items-center gap-3 overflow-hidden">
+                    <div class="p-2 bg-brand-100 text-brand-700 rounded-lg shrink-0">
+                        <i data-lucide="eye" class="w-5 h-5"></i>
+                    </div>
+                    <div class="truncate">
+                        <h3 id="preview-title" class="text-base font-bold text-slate-900 truncate">معاينة الملف</h3>
+                        <p id="preview-meta" class="text-xs text-slate-500 font-mono" dir="ltr"></p>
+                    </div>
+                </div>
+                <button onclick="closePreviewModal()" class="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 rounded-xl transition-colors">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            
+            <div id="preview-content" class="p-5 overflow-auto flex-1 bg-slate-900 text-slate-100 font-mono text-xs sm:text-sm">
+                <!-- محتوى المعاينة -->
+            </div>
+
+            <div class="p-4 border-t border-slate-200 bg-white flex items-center justify-between">
+                <button id="preview-copy-btn" onclick="copyPreviewText()" class="hidden items-center gap-2 px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold rounded-xl transition-colors">
+                    <i data-lucide="copy" class="w-4 h-4"></i>
+                    <span>نسخ المحتوى</span>
+                </button>
+                <div class="flex items-center gap-2 mr-auto">
+                    <button onclick="closePreviewModal()" class="px-4 py-2 text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-xl">إغلاق</button>
+                    <button id="preview-download-btn" class="flex items-center gap-2 px-5 py-2 bg-brand-600 hover:bg-brand-700 text-white text-xs sm:text-sm font-bold rounded-xl shadow-sm" dir="ltr">
+                        <i data-lucide="download" class="w-4 h-4"></i>
+                        <span>Download file</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة النسخ الاحتياطي والنقل لـ GitHub Pages -->
+    <div id="backup-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl overflow-hidden animate-fade-in">
+            <div class="p-5 border-b border-slate-200 flex items-center justify-between">
+                <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                    <i data-lucide="database-backup" class="w-5 h-5 text-brand-600"></i>
+                    تصدير واستيراد المكتبة (GitHub Sync)
+                </h3>
+                <button onclick="closeBackupModal()" class="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="p-5 space-y-4 text-sm text-slate-600">
+                <p class="leading-relaxed">
+                    يتم حفظ ملفاتك تلقائياً في متصفحك وقاعدة البيانات السحابية. إذا قمت بفتح رابط <code class="bg-slate-100 px-1.5 py-0.5 rounded text-brand-700 font-mono">username.github.io</code> على جهاز جديد، يمكنك تصدير مكتبتك كملف واحد واستيراده هناك بنقرة واحدة:
+                </p>
+                
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                    <button onclick="exportDatabase()" class="flex flex-col items-center justify-center gap-2 p-4 border border-slate-200 hover:border-brand-500 hover:bg-brand-50/50 rounded-xl transition-all group">
+                        <div class="p-2.5 bg-brand-100 text-brand-600 rounded-full group-hover:scale-110 transition-transform">
+                            <i data-lucide="download-cloud" class="w-6 h-6"></i>
+                        </div>
+                        <span class="font-bold text-slate-800">تصدير المكتبة (JSON)</span>
+                        <span class="text-xs text-slate-400">حفظ نسخة احتياطية كاملة</span>
+                    </button>
+
+                    <label class="flex flex-col items-center justify-center gap-2 p-4 border border-slate-200 hover:border-emerald-500 hover:bg-emerald-50/50 rounded-xl transition-all cursor-pointer group">
+                        <div class="p-2.5 bg-emerald-100 text-emerald-600 rounded-full group-hover:scale-110 transition-transform">
+                            <i data-lucide="upload-cloud" class="w-6 h-6"></i>
+                        </div>
+                        <span class="font-bold text-slate-800">استيراد مكتبة سابقة</span>
+                        <span class="text-xs text-slate-400">استرجاع ملفاتك المحفوظة</span>
+                        <input type="file" id="import-json-input" accept=".json" class="hidden" onchange="importDatabase(event)">
+                    </label>
+                </div>
+            </div>
+            <div class="p-4 bg-slate-50 border-t border-slate-200 text-left">
+                <button onclick="closeBackupModal()" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold rounded-xl">إغلاق</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة تأكيد الحذف المخصصة (بدلاً من confirm) -->
+    <div id="delete-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl animate-fade-in text-center">
+            <div class="w-12 h-12 bg-rose-100 text-rose-600 rounded-full flex items-center justify-center mx-auto mb-4">
+                <i data-lucide="trash-2" class="w-6 h-6"></i>
+            </div>
+            <h3 class="text-lg font-bold text-slate-900">حذف الملف نهائياً؟</h3>
+            <p class="text-sm text-slate-500 mt-1">هل أنت متأكد من رغبتك في إزالة هذا الملف من المكتبة؟ لا يمكن التراجع عن هذا الإجراء.</p>
+            <div class="flex items-center justify-center gap-3 mt-6">
+                <button onclick="closeDeleteModal()" class="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold rounded-xl transition-colors">إلغاء</button>
+                <button id="confirm-delete-btn" class="flex-1 py-2.5 bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold rounded-xl shadow-md shadow-rose-500/20 transition-colors">نعم، احذف</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- نظام الإشعارات العائمة (Toast) -->
+    <div id="toast-container" class="fixed bottom-5 left-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- المنطق البرمجي للتطبيق (Hybrid Storage: Firebase Firestore + IndexedDB الدائم) -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // المتغيرات العامة للتطبيق
+        let allFiles = [];
+        let savedLibraries = ['المكتبة الرئيسية'];
+        let activeFilter = 'ALL';
+        let selectedFilesQueue = [];
+        let fileToDeleteId = null;
+        let currentPreviewText = '';
+
+        // متغيرات التخزين
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+        let useCloud = false;
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'github-io-library-app';
+
+        // ==========================================
+        // 1. محرك التخزين المحلي الدائم (IndexedDB + LocalStorage للمكتبات)
+        // ==========================================
+        const IDB_NAME = 'PermanentFileLibraryDB';
+        const IDB_STORE = 'files_store';
+        const IDB_VERSION = 1;
+        const LIBS_STORAGE_KEY = 'permanent_registered_libraries_v1';
+
+        function loadSavedLibraryNames() {
+            try {
+                const raw = localStorage.getItem(LIBS_STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed) && parsed.length > 0) {
+                        savedLibraries = [...new Set(parsed)];
+                    }
+                }
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        function persistLibraryNames() {
+            try {
+                localStorage.setItem(LIBS_STORAGE_KEY, JSON.stringify([...new Set(savedLibraries)]));
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        function openLocalDB() {
+            return new Promise((resolve, reject) => {
+                const request = indexedDB.open(IDB_NAME, IDB_VERSION);
+                request.onupgradeneeded = (e) => {
+                    const idb = e.target.result;
+                    if (!idb.objectStoreNames.contains(IDB_STORE)) {
+                        idb.createObjectStore(IDB_STORE, { keyPath: 'id' });
+                    }
+                };
+                request.onsuccess = () => resolve(request.result);
+                request.onerror = () => reject(request.error);
+            });
+        }
+
+        async function saveToLocalDB(fileRecord) {
+            const idb = await openLocalDB();
+            return new Promise((resolve, reject) => {
+                const tx = idb.transaction(IDB_STORE, 'readwrite');
+                tx.objectStore(IDB_STORE).put(fileRecord);
+                tx.oncomplete = () => resolve();
+                tx.onerror = () => reject(tx.error);
+            });
+        }
+
+        async function deleteFromLocalDB(id) {
+            const idb = await openLocalDB();
+            return new Promise((resolve, reject) => {
+                const tx = idb.transaction(IDB_STORE, 'readwrite');
+                tx.objectStore(IDB_STORE).delete(id);
+                tx.oncomplete = () => resolve();
+                tx.onerror = () => reject(tx.error);
+            });
+        }
+
+        async function getAllFromLocalDB() {
+            const idb = await openLocalDB();
+            return new Promise((resolve, reject) => {
+                const tx = idb.transaction(IDB_STORE, 'readonly');
+                const req = tx.objectStore(IDB_STORE).getAll();
+                req.onsuccess = () => resolve(req.result || []);
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        // ==========================================
+        // 2. تهيئة الاتصال السحابي والمحلي معاً
+        // ==========================================
+        async function initStorage() {
+            try {
+                // محاولة الاتصال بقاعدة البيانات السحابية إذا كانت متوفرة في البيئة
+                if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+                    const firebaseConfig = JSON.parse(__firebase_config);
+                    const app = initializeApp(firebaseConfig);
+                    auth = getAuth(app);
+                    db = getFirestore(app);
+
+                <!-- دمج أسماء المكتبات من الملفات مع المكتبات المنشأة يدوياً -->
+                allFiles.forEach(f => {
+                    if (f.library && !savedLibraries.includes(f.library)) {
+                        savedLibraries.push(f.library);
+                    }
+                });
+                persistLibraryNames();
+                updateStorageBadge();
+                renderApp();
+            } catch (e) {
+                showToast('حدث خطأ أثناء قراءة الملفات المحفوظة', 'error');
+            }
+        }
+
+        function updateStorageBadge() {
+            const badgeText = document.getElementById('storage-status-text');
+            if (!badgeText) return;
+            badgeText.textContent = useCloud ? 'مزامنة سحابية عبر الأجهزة' : 'محفوظ دائماً (محلي)';
+        }
+
+        function listenToCloudFiles() {
+            if (!useCloud || !currentUser) return;
+            updateStorageBadge();
+
+            // مزامنة أسماء المكتبات المسجلة عبر جميع الأجهزة
+            const libsColRef = collection(db, 'artifacts', appId, 'public', 'data', 'registered_libraries');
+            onSnapshot(libsColRef, async (snapshot) => {
+                const cloudLibs = [];
+                snapshot.forEach(docSnap => {
+                    const data = docSnap.data();
+                    if (data && data.name) cloudLibs.push(data.name);
+                });
+                if (cloudLibs.length > 0) {
+                    savedLibraries = [...new Set([...savedLibraries, ...cloudLibs])];
+                    persistLibraryNames();
+                    renderApp();
+                }
+            }, (error) => {
+                console.error("خطأ في مزامنة المكتبات السحابية:", error);
+            });
+
+            // مزامنة الملفات المرفوعة عبر جميع الأجهزة
+            const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'library_files');
+            onSnapshot(colRef, async (snapshot) => {
+                const cloudItems = [];
+                snapshot.forEach(docSnap => {
+                    cloudItems.push(docSnap.data());
+                });
+                for (const item of cloudItems) {
+                    await saveToLocalDB(item);
+                }
+                await loadLocalFiles();
+            }, async (error) => {
+                console.error("خطأ في المزامنة السحابية، الاعتماد على المحلي:", error);
+                await loadLocalFiles();
+            });
+        }
+
+        // ==========================================
+        // 3. إدارة إنشاء المكتبات ورفع الملفات المتعددة
+        // ==========================================
+        window.openNewLibraryModal = function() {
+            document.getElementById('new-library-name-input').value = '';
+        document.getElementById('new-library-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const name = document.getElementById('new-library-name-input').value.trim();
+            if (!name) return;
+
+            if (!savedLibraries.includes(name)) {
+                savedLibraries.push(name);
+                persistLibraryNames();
+            }
+
+            if (useCloud && currentUser) {
+                try {
+                    const safeLibId = 'lib_' + btoa(unescape(encodeURIComponent(name))).replace(/=/g, '').slice(0, 40);
+                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'registered_libraries', safeLibId), {
+                        name,
+                        updatedAt: Date.now()
+                    });
+                } catch (err) {
+                    console.error("تعذر حفظ اسم المكتبة سحابياً:", err);
+                }
+            }
+
+            activeFilter = name;
+            closeNewLibraryModal();
+            renderApp();
+            showToast(`تم إنشاء وتسجيل مكتبة "${name}" بنجاح!`, 'success');
+        });
+
+        // التحكم بنافذة Upload files
+        window.openUploadModal = function() {
+            const select = document.getElementById('upload-target-library');
+            select.innerHTML = savedLibraries.map(lib => 
+                `<option value="${escapeHtml(lib)}" ${activeFilter === lib ? 'selected' : ''}>${escapeHtml(lib)}</option>`
+            ).join('');
+
+            clearSelectedFiles();
+            const modal = document.getElementById('upload-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+        };
+
+        window.closeUploadModal = function() {
+            const modal = document.getElementById('upload-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
+
+        const fileInput = document.getElementById('file-input');
+        const dropZone = document.getElementById('drop-zone');
+        const uploadForm = document.getElementById('upload-form');
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files && e.target.files.length > 0) {
+                addFilesToQueue(Array.from(e.target.files));
+            }
+        });
+
+        ['dragenter', 'dragover'].forEach(evt => {
+            dropZone.addEventListener(evt, (e) => {
+                e.preventDefault();
+                dropZone.classList.add('drop-zone-active');
+            });
+        });
+
+        ['dragleave', 'drop'].forEach(evt => {
+            dropZone.addEventListener(evt, (e) => {
+                e.preventDefault();
+                dropZone.classList.remove('drop-zone-active');
+            });
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+            if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+                addFilesToQueue(Array.from(e.dataTransfer.files));
+            }
+        });
+
+        function addFilesToQueue(filesArray) {
+            selectedFilesQueue = [...selectedFilesQueue, ...filesArray];
+            renderSelectedFilesList();
+        }
+
+        window.removeQueuedFile = function(index) {
+            selectedFilesQueue.splice(index, 1);
+            renderSelectedFilesList();
+        };
+
+        window.clearSelectedFiles = function() {
+            selectedFilesQueue = [];
+            fileInput.value = '';
+            renderSelectedFilesList();
+        };
+
+        function renderSelectedFilesList() {
+            const container = document.getElementById('selected-files-container');
+            const list = document.getElementById('selected-files-list');
+            const countSpan = document.getElementById('selected-count');
+
+            if (selectedFilesQueue.length === 0) {
+                container.classList.add('hidden');
+                list.innerHTML = '';
+                return;
+            }
+
+            container.classList.remove('hidden');
+            countSpan.textContent = selectedFilesQueue.length;
+            list.innerHTML = selectedFilesQueue.map((file, idx) => `
+                <div class="flex items-center justify-between px-3 py-2 text-xs">
+                    <div class="flex items-center gap-2 overflow-hidden">
+                        <i data-lucide="file" class="w-4 h-4 text-brand-600 shrink-0"></i>
+                        <span class="font-semibold text-slate-800 truncate" dir="ltr">${escapeHtml(file.name)}</span>
+                        <span class="text-slate-400 font-mono shrink-0" dir="ltr">(${formatBytes(file.size)})</span>
+                    </div>
+                    <button type="button" onclick="removeQueuedFile(${idx})" class="text-slate-400 hover:text-rose-600 p-1">
+                        <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function readFileAsDataURL(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = () => reject(reader.error);
+                reader.readAsDataURL(file);
+            });
+        }
+
+        uploadForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (selectedFilesQueue.length === 0) {
+                showToast('يرجى اختيار ملف واحد على الأقل لرفعه!', 'warning');
+                return;
+            }
+
+            const libName = document.getElementById('upload-target-library').value || 'المكتبة الرئيسية';
+            const submitBtn = document.getElementById('submit-upload-btn');
+
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>جاري الحفظ (${selectedFilesQueue.length})...</span>`;
+            lucide.createIcons();
+
+            try {
+                let uploadedCount = 0;
+                for (const file of selectedFilesQueue) {
+                    const fileDataUrl = await readFileAsDataURL(file);
+                    const fileId = 'file_' + Date.now() + '_' + Math.random().toString(36).substring(2, 8);
+                    
+                    const newRecord = {
+                        id: fileId,
+                        library: libName,
+                        title: file.name,
+                        originalName: file.name,
+                        size: file.size,
+                        type: file.type || getMimeFromExt(file.name),
+                        description: '',
+                        dataUrl: fileDataUrl,
+                        createdAt: Date.now() + uploadedCount
+                    };
+
+                    await saveToLocalDB(newRecord);
+
+                    if (useCloud && currentUser) {
+                        if (newRecord.dataUrl.length < 900000) {
+                            const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'library_files', fileId);
+                            await setDoc(docRef, newRecord);
+                        } else {
+                            // حفظ بيانات الملف الوصفية في السحابة إن كان حجمه يتجاوز 1MB للبقاء محلياً بأمان
+                            const metaRef = doc(db, 'artifacts', appId, 'public', 'data', 'library_files', fileId);
+                            await setDoc(metaRef, { ...newRecord, dataUrl: '', largeLocalOnly: true });
+                        }
+                    }
+                    uploadedCount++;
+                }
+
+                await loadLocalFiles();
+                closeUploadModal();
+                showToast(`تم رفع وحفظ ${uploadedCount} ملف في مكتبة "${libName}" بنجاح!`, 'success');
+            } catch (err) {
+                console.error(err);
+                showToast('حدث خطأ أثناء حفظ الملفات.', 'error');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = `<i data-lucide="check-circle-2" class="w-4 h-4"></i><span>Commit & Save Files</span>`;
+                lucide.createIcons();
+            }
+        });
+
+        // ==========================================
+        // 4. عرض البيانات وتحديث الواجهة (GitHub Repo View)
+        // ==========================================
+        function renderApp() {
+            updateStats();
+            updateLibraryTabs();
+            renderFilesTable();
+            lucide.createIcons();
+        }
+
+        function updateStats() {
+            const visibleFiles = activeFilter === 'ALL' 
+                ? allFiles 
+                : allFiles.filter(f => f.library === activeFilter);
+
+            document.getElementById('stat-total-files').textContent = visibleFiles.length;
+            document.getElementById('stat-total-libs').textContent = savedLibraries.length;
+            document.getElementById('current-repo-name').textContent = activeFilter === 'ALL' ? 'جميع المكتبات' : activeFilter;
+            
+            const totalBytes = visibleFiles.reduce((sum, f) => sum + (f.size || 0), 0);
+            document.getElementById('stat-total-size').textContent = formatBytes(totalBytes);
+        }
+
+        function updateLibraryTabs() {
+            const tabsContainer = document.getElementById('library-tabs');
+
+            if (!savedLibraries.includes(activeFilter) && activeFilter !== 'ALL') {
+                activeFilter = 'ALL';
+            }
+
+            let html = `
+                <button onclick="setFilter('ALL')" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap ${activeFilter === 'ALL' ? 'bg-slate-900 text-white shadow-sm' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">
+                    <i data-lucide="layers" class="w-4 h-4"></i>
+                    <span>الكل (${allFiles.length})</span>
+                </button>
+            `;
+
+            savedLibraries.forEach(lib => {
+                const count = allFiles.filter(f => f.library === lib).length;
+                const isActive = activeFilter === lib;
+                html += `
+                    <button onclick="setFilter('${escapeHtml(lib)}')" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap ${isActive ? 'bg-brand-600 text-white shadow-sm' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">
+                        <i data-lucide="folder" class="w-4 h-4"></i>
+                        <span>${escapeHtml(lib)}</span>
+                        <span class="text-[11px] px-1.5 py-0.2 rounded-full ${isActive ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-600'} font-mono">${count}</span>
+                    </button>
+                `;
+            });
+
+            tabsContainer.innerHTML = html;
+        }
+
+        window.setFilter = function(lib) {
+            activeFilter = lib;
+            renderApp();
+        };
+
+        document.getElementById('search-input').addEventListener('input', () => {
+            renderFilesTable();
+            lucide.createIcons();
+        });
+
+        function renderFilesTable() {
+            const tbody = document.getElementById('files-table-body');
+            const emptyState = document.getElementById('empty-state');
+            const query = document.getElementById('search-input').value.trim().toLowerCase();
+
+            const filtered = allFiles.filter(file => {
+                const matchesLib = activeFilter === 'ALL' || file.library === activeFilter;
+                const matchesSearch = !query || 
+                    file.originalName.toLowerCase().includes(query) ||
+                    file.library.toLowerCase().includes(query);
+                return matchesLib && matchesSearch;
+            });
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            tbody.innerHTML = filtered.map(file => {
+                const iconInfo = getFileIcon(file.originalName, file.type);
+                const dateStr = new Date(file.createdAt).toLocaleDateString('ar-EG', { year: 'numeric', month: 'short', day: 'numeric' });
+                
+                return `
+                    <tr class="hover:bg-slate-50/90 transition-colors group">
+                        <td class="py-3 px-4">
+                            <div class="flex items-center gap-2.5">
+                                <i data-lucide="${iconInfo.icon}" class="w-4 h-4 ${iconInfo.color} shrink-0"></i>
+                                <button onclick="previewFile('${file.id}')" class="font-semibold text-slate-800 hover:text-brand-600 hover:underline text-left truncate max-w-[180px] sm:max-w-xs" dir="ltr">
+                                    ${escapeHtml(file.originalName)}
+                                </button>
+                            </div>
+                        </td>
+                        <td class="py-3 px-4 hidden sm:table-cell">
+                            <span class="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
+                                <i data-lucide="folder" class="w-3 h-3 text-brand-600"></i>
+                                ${escapeHtml(file.library)}
+                            </span>
+                        </td>
+                        <td class="py-3 px-4 hidden md:table-cell text-xs text-slate-500 font-mono" dir="ltr">
+                            ${formatBytes(file.size)}
+                        </td>
+                        <td class="py-3 px-4 hidden lg:table-cell text-xs text-slate-500">
+                            ${dateStr}
+                        </td>
+                        <td class="py-3 px-4 text-left">
+                            <div class="flex items-center justify-end gap-2">
+                                <button onclick="previewFile('${file.id}')" class="p-1.5 text-slate-500 hover:text-brand-600 hover:bg-brand-50 rounded-lg transition-colors" title="معاينة الملف">
+                                    <i data-lucide="eye" class="w-4 h-4"></i>
+                                </button>
+                                <button onclick="downloadFile('${file.id}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white border border-emerald-200 hover:border-emerald-600 text-xs font-bold rounded-lg transition-all" dir="ltr">
+                                    <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                                    <span>Download file</span>
+                                </button>
+                                <button onclick="promptDelete('${file.id}')" class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors" title="حذف">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // ==========================================
+        // 5. المعاينة، التحميل، الحذف، والنسخ الاحتياطي
+        // ==========================================
+        window.previewFile = function(id) {
+            const file = allFiles.find(f => f.id === id);
+            if (!file) return;
+
+            document.getElementById('preview-title').textContent = file.title;
+            document.getElementById('preview-meta').textContent = `${file.originalName} • ${formatBytes(file.size)}`;
+            
+            const contentBox = document.getElementById('preview-content');
+            const copyBtn = document.getElementById('preview-copy-btn');
+            const downloadBtn = document.getElementById('preview-download-btn');
+            
+            downloadBtn.onclick = () => downloadFile(file.id);
+            copyBtn.classList.add('hidden');
+            copyBtn.classList.remove('flex');
+            currentPreviewText = '';
+
+            // التحقق من نوع الملف للمعاينة المناسبة
+            if (file.type.startsWith('image/')) {
+                contentBox.className = 'p-5 overflow-auto flex-1 bg-slate-100 flex items-center justify-center';
+                contentBox.innerHTML = `<img src="${file.dataUrl}" alt="${escapeHtml(file.title)}" class="max-w-full max-h-[60vh] rounded-xl shadow-md object-contain">`;
+            } else if (file.type === 'application/pdf') {
+                contentBox.className = 'p-0 overflow-hidden flex-1 bg-slate-200 h-[65vh]';
+                contentBox.innerHTML = `<iframe src="${file.dataUrl}" class="w-full h-full border-0"></iframe>`;
+            } else if (isTextBasedFile(file.originalName, file.type)) {
+                try {
+                    const base64Part = file.dataUrl.split(',')[1];
+                    const decodedText = decodeURIComponent(escape(window.atob(base64Part)));
+                    currentPreviewText = decodedText;
+                    contentBox.className = 'p-5 overflow-auto flex-1 bg-slate-900 text-emerald-300 font-mono text-xs sm:text-sm whitespace-pre-wrap text-left';
+                    contentBox.setAttribute('dir', 'ltr');
+                    contentBox.textContent = decodedText;
+                    copyBtn.classList.remove('hidden');
+                    copyBtn.classList.add('flex');
+                } catch (e) {
+                    showFallbackPreview(contentBox, file);
+                }
+            } else {
+                showFallbackPreview(contentBox, file);
+            }
+
+            const modal = document.getElementById('preview-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+        };
+
+        function showFallbackPreview(container, file) {
+            container.className = 'p-10 overflow-auto flex-1 bg-slate-50 text-slate-700 flex flex-col items-center justify-center text-center';
+            container.setAttribute('dir', 'rtl');
+            container.innerHTML = `
+                <div class="p-4 bg-white rounded-2xl shadow-sm border border-slate-200 mb-3 text-brand-600">
+                    <i data-lucide="file-archive" class="w-10 h-10"></i>
+                </div>
+                <p class="font-bold text-base text-slate-800">الملف جاهز ومحفوظ في مكتبتك</p>
+                <p class="text-xs text-slate-500 mt-1">هذا النوع من الملفات (${escapeHtml(file.originalName)}) لا يدعم المعاينة المباشرة، يمكنك تحميله فوراً.</p>
+            `;
+        }
+
+        window.closePreviewModal = function() {
+            const modal = document.getElementById('preview-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
+
+        window.copyPreviewText = function() {
+            if (!currentPreviewText) return;
+            const textarea = document.createElement('textarea');
+            textarea.value = currentPreviewText;
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textarea);
+            showToast('تم نسخ الكود/النص إلى الحافظة!', 'success');
+        };
+
+        window.downloadFile = function(id) {
+            const file = allFiles.find(f => f.id === id);
+            if (!file) return;
+            const a = document.createElement('a');
+            a.href = file.dataUrl;
+            a.download = file.originalName;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            showToast(`بدأ تحميل "${file.originalName}"`, 'success');
+        };
+
+        window.promptDelete = function(id) {
+            fileToDeleteId = id;
+            const modal = document.getElementById('delete-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        };
+
+        window.closeDeleteModal = function() {
+            fileToDeleteId = null;
+            const modal = document.getElementById('delete-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
+
+        document.getElementById('confirm-delete-btn').addEventListener('click', async () => {
+            if (!fileToDeleteId) return;
+            const id = fileToDeleteId;
+            closeDeleteModal();
+
+            try {
+                await deleteFromLocalDB(id);
+                if (useCloud && currentUser) {
+                    const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'library_files', id);
+                    await deleteDoc(docRef);
+                }
+                await loadLocalFiles();
+                showToast('تم حذف الملف من المكتبة', 'success');
+            } catch (e) {
+                showToast('تعذر حذف الملف', 'error');
+            }
+        });
+
+        // تصدير واستيراد قاعدة البيانات كاملة (JSON)
+        window.openBackupModal = function() {
+            const modal = document.getElementById('backup-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        };
+
+        window.closeBackupModal = function() {
+            const modal = document.getElementById('backup-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
+
+        window.exportDatabase = function() {
+            if (allFiles.length === 0) {
+                showToast('المكتبة فارغة، لا يوجد شيء لتصديره!', 'warning');
+                return;
+            }
+            const dataStr = JSON.stringify(allFiles, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `my-library-backup-${new Date().toISOString().slice(0,10)}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('تم تصدير ملف النسخة الاحتياطية بنجاح!', 'success');
+        };
+
+        window.importDatabase = async function(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = async (e) => {
+                try {
+                    const imported = JSON.parse(e.target.result);
+                    if (!Array.isArray(imported)) throw new Error('صيغة غير صالحة');
+                    
+                    for (const item of imported) {
+                        if (item.id && item.dataUrl) {
+                            await saveToLocalDB(item);
+                        }
+                    }
+                    await loadLocalFiles();
+                    closeBackupModal();
+                    showToast(`تم استيراد ${imported.length} ملف إلى مكتبتك بنجاح!`, 'success');
+                } catch (err) {
+                    showToast('ملف النسخة الاحتياطية غير صالح!', 'error');
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        };
+
+        // ==========================================
+        // 6. أدوات مساعدة (Helpers)
+        // ==========================================
+        function formatBytes(bytes) {
+            if (!bytes || bytes === 0) return '0 B';
+            const k = 1024;
+            const sizes = ['B', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function isTextBasedFile(filename, mime) {
+            const textExts = ['.html', '.htm', '.css', '.js', '.jsx', '.ts', '.tsx', '.json', '.md', '.txt', '.xml', '.svg', '.py', '.php', '.java', '.c', '.cpp', '.sql', '.yml', '.yaml', '.env'];
+            const lower = filename.toLowerCase();
+            return mime.startsWith('text/') || mime === 'application/json' || textExts.some(ext => lower.endsWith(ext));
+        }
+
+        function getMimeFromExt(filename) {
+            const lower = filename.toLowerCase();
+            if (lower.endsWith('.html')) return 'text/html';
+            if (lower.endsWith('.css')) return 'text/css';
+            if (lower.endsWith('.js')) return 'text/javascript';
+            if (lower.endsWith('.json')) return 'application/json';
+            if (lower.endsWith('.pdf')) return 'application/pdf';
+            return 'application/octet-stream';
+        }
+
+        function getFileIcon(filename, mime) {
+            const lower = filename.toLowerCase();
+            if (mime.startsWith('image/')) return { icon: 'image', bg: 'bg-pink-50', color: 'text-pink-600' };
+            if (lower.endsWith('.html') || lower.endsWith('.js') || lower.endsWith('.css') || lower.endsWith('.py') || lower.endsWith('.json')) {
+                return { icon: 'file-code-2', bg: 'bg-indigo-50', color: 'text-indigo-600' };
+            }
+            if (lower.endsWith('.pdf')) return { icon: 'file-text', bg: 'bg-rose-50', color: 'text-rose-600' };
+            if (lower.endsWith('.zip') || lower.endsWith('.rar')) return { icon: 'file-archive', bg: 'bg-amber-50', color: 'text-amber-600' };
+            return { icon: 'file', bg: 'bg-slate-100', color: 'text-slate-600' };
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            const styles = {
+                success: 'bg-slate-900 text-white border-slate-800',
+                warning: 'bg-amber-600 text-white border-amber-500',
+                error: 'bg-rose-600 text-white border-rose-500'
+            };
+
+            toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg border text-xs sm:text-sm font-semibold animate-fade-in ${styles[type] || styles.success}`;
+            toast.innerHTML = `<span>${escapeHtml(message)}</span>`;
+            
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(10px)';
+                toast.style.transition = 'all 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        // بدء تشغيل التطبيق عند تحميل الصفحة
+        window.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            initStorage();
+        });
+    </script>
+</body>
+</html>
