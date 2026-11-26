@@ -477,34 +477,36 @@
         // ==========================================
         // 2. تهيئة الاتصال السحابي والمحلي معاً
         // ==========================================
-        async function initStorage() {
-            try {
-                // محاولة الاتصال بقاعدة البيانات السحابية إذا كانت متوفرة في البيئة
-                if (typeof __firebase_config !== 'undefined' && __firebase_config) {
-                    const firebaseConfig = JSON.parse(__firebase_config);
-                    const app = initializeApp(firebaseConfig);
-                    auth = getAuth(app);
-                    db = getFirestore(app);
+ async function initStorage() {
+    try {
+        // محاولة الاتصال بقاعدة البيانات السحابية إذا كانت متوفرة في البيئة
+        if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+            const firebaseConfig = JSON.parse(__firebase_config);
+            const app = initializeApp(firebaseConfig);
+            auth = getAuth(app);
+            db = getFirestore(app);
+        }
 
-                <!-- دمج أسماء المكتبات من الملفات مع المكتبات المنشأة يدوياً -->
-                allFiles.forEach(f => {
-                    if (f.library && !savedLibraries.includes(f.library)) {
-                        savedLibraries.push(f.library);
-                    }
-                });
-                persistLibraryNames();
-                updateStorageBadge();
-                renderApp();
-            } catch (e) {
-                showToast('حدث خطأ أثناء قراءة الملفات المحفوظة', 'error');
+        // دمج أسماء المكتبات من الملفات مع المكتبات المنشأة يدوياً
+        allFiles.forEach(f => {
+            if (f.library && !savedLibraries.includes(f.library)) {
+                savedLibraries.push(f.library);
             }
-        }
+        });
+        persistLibraryNames();
+        updateStorageBadge();
+        renderApp();
+    } catch (e) {
+        console.error(e);
+        showToast('حدث خطأ أثناء قراءة الملفات المحفوظة', 'error');
+    }
+}
 
-        function updateStorageBadge() {
-            const badgeText = document.getElementById('storage-status-text');
-            if (!badgeText) return;
-            badgeText.textContent = useCloud ? 'مزامنة سحابية عبر الأجهزة' : 'محفوظ دائماً (محلي)';
-        }
+function updateStorageBadge() {
+    const badgeText = document.getElementById('storage-status-text');
+    if (!badgeText) return;
+    badgeText.textContent = useCloud ? 'مزامنة سحابية عبر الأجهزة' : 'محفوظ دائماً (محلي)';
+}
 
         function listenToCloudFiles() {
             if (!useCloud || !currentUser) return;
